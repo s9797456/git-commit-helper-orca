@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commit Helper</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 14px; font-size: 13px; }
+  h1 { font-size: 18px; margin: 0 0 10px; }
+  label { display: block; margin: 8px 0 2px; font-weight: 600; }
+  input[type=text], textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 5px 7px; }
+  textarea { min-height: 76px; resize: vertical; }
+  .row { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
+  button { font: inherit; padding: 5px 10px; cursor: pointer; }
+  .muted { opacity: .75; font-size: 12px; }
+  .error { color: #c0392b; white-space: pre-wrap; }
+  .ok { color: #258a4a; white-space: pre-wrap; }
+  #steps { gap: 14px; flex-wrap: wrap; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  #output { margin-top: 12px; white-space: pre-wrap; }
+  #merge { flex: 1; }
+</style>
+</head>
+<body>
+<h1>Commit Helper <span class="muted">v0.2.3</span></h1>
+<div class="muted" id="workspace">Loading workspace…</div>
+
+<label for="message">Commit message</label>
+<textarea id="message" placeholder="Write or generate the commit message"></textarea>
+<label for="apiKey">API key (stored via Orca secrets)</label>
+<div class="row"><input id="apiKey" type="password" autocomplete="off" placeholder="Only needed the first time"><button id="saveKey">Save key</button></div>
+
+<fieldset class="row" id="steps">
+  <label><input type="checkbox" id="commit" checked> commit</label>
+  <label><input type="checkbox" id="push"> push</label>
+  <label><input type="checkbox" id="tag"> tag</label>
+</fieldset>
+
+<label for="branch">New branch name (LLM suggestion)</label>
+<input id="branch" type="text" placeholder="feat/00.02.01">
+<label for="tagName">Tag name (LLM suggestion)</label>
+<input id="tagName" type="text" placeholder="v00.01.00.261225.01.dev">
+<label for="tagMessage">Annotated tag message (LLM suggestion)</label>
+<textarea id="tagMessage" placeholder="Tag message"></textarea>
+<label for="merge">Merge to target before tag (optional; needs push + tag)</label>
+<select id="merge"><option value="">(do not merge)</option></select>
+<div class="row">
+  <button id="suggest">Suggest branch + tag</button>
+  <button id="execute">Execute commit / push / tag</button>
+</div>
+<div id="output" class="muted"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const orca = window.orca;
+const req = orca && orca.plugin && orca.plugin.request ? orca.plugin.request.bind(orca.plugin) : null;
+async function call(name, input) {
+  if (!req) throw new Error('Orca plugin request API is unavailable.');
+  return await req(name, input || {}, { timeoutMs: 120000 });
+}
+function showMessage(text, cls) { const out=$('output'); out.className=cls||'muted'; out.textContent=text; }
+async function loadContext() {
+  try {
+    const ctx=await call('context');
+    $('workspace').textContent='Workspace: '+(ctx.path||'')+'  |  branch: '+(ctx.branch||'');
+    $('branch').value=ctx.branch&&ctx.branch!=='HEAD'?'':ctx.branch||'';
+    const merge=$('merge'); merge.innerHTML='<option value="">(do not merge)</option>';
+    for (const b of (ctx.branches||[])) { const o=document.createElement('option'); o.value=b; o.textContent=b; merge.appendChild(o); }
+    $('apiKey').placeholder = ctx.hasKey ? 'API key saved in Orca secrets' : 'Only needed the first time';
+  } catch (e) { showMessage(String(e.message||e),'error'); }
+}
+$('saveKey').addEventListener('click', async () => {
+  try { await call('saveKey',{key:$('apiKey').value}); $('apiKey').value=''; showMessage('API key saved.','ok'); }
+  catch (e) { showMessage(String(e.message||e),'error'); }
+});
+$('suggest').addEventListener('click', async () => {
+  showMessage('Asking the LLM for branch and tag suggestions…');
+  try {
+    const r=await call('suggest',{message:$('message').value,apiKey:$('apiKey').value});
+    if (r.branchName) $('branch').value=r.branchName;
+    if (r.tagName) $('tagName').value=r.tagName;
+    if (r.tagMessage) $('tagMessage').value=r.tagMessage;
+    showMessage('Suggestions updated. Review before executing.','ok');
+  } catch (e) { showMessage(String(e.message||e),'error'); }
+});
+$('execute').addEventListener('click', async () => {
+  showMessage('Executing…');
+  try {
+    const r=await call('execute',{commitMessage:$('message').value,branchName:$('branch').value,
+      commit:$('commit').checked,push:$('push').checked,tag:$('tag').checked,
+      tagName:$('tagName').value,tagMessage:$('tagMessage').value,mergeTarget:$('merge').value});
+    showMessage('Completed: '+(r.completed||[]).join(' -> '),'ok');
+  } catch (e) { showMessage(String(e.message||e),'error'); }
+});
+loadContext();
+</script>
+</body>
+</html>
