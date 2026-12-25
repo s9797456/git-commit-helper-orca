@@ -1,0 +1,91 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "git-commit-helper",
+  "name": "Commit Helper",
+  "version": "0.2.3",
+  "description": "LLM-assisted commit message, branch, and annotated tag flow for Orca workspaces.",
+  "engines": {
+    "orca": ">=1.4.247"
+  },
+  "pluginApi": 1,
+  "main": "main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "release",
+        "title": "Commit Helper",
+        "icon": "branch",
+        "entry": "panel.html",
+        "ui": "html"
+      }
+    ],
+    "settings": [
+      {
+        "key": "provider",
+        "title": "LLM provider",
+        "type": "string",
+        "enum": [
+          "openai-compatible",
+          "anthropic",
+          "gemini"
+        ],
+        "enumLabels": [
+          "OpenAI-compatible",
+          "Anthropic",
+          "Gemini"
+        ],
+        "default": "openai-compatible"
+      },
+      {
+        "key": "baseUrl",
+        "title": "Base URL",
+        "type": "string",
+        "default": "https://api.openai.com/v1"
+      },
+      {
+        "key": "model",
+        "title": "Model",
+        "type": "string",
+        "default": "gpt-4o-mini"
+      },
+      {
+        "key": "branchExamples",
+        "title": "Branch name examples",
+        "description": "LLM branch-name examples; one per line (3 recommended).",
+        "type": "string",
+        "multiline": true,
+        "default": "feat/00.01.00\nfeat/v00.01.01\nfeat/00.02.00"
+      },
+      {
+        "key": "tagRules",
+        "title": "Tag rules / examples",
+        "description": "LLM tag examples; one per line.",
+        "type": "string",
+        "multiline": true,
+        "default": "v00.01.00.261224.02.dev\nv00.01.00.261224.01.Beta"
+      },
+      {
+        "key": "stagedOnly",
+        "title": "Staged-only changes",
+        "description": "Read only git staged changes for generation.",
+        "type": "boolean",
+        "default": false
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "secrets:own"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}
