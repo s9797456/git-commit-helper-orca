@@ -9,27 +9,115 @@
   body { margin: 0; padding: 14px; font-size: 13px; }
   h1 { font-size: 18px; margin: 0 0 10px; }
   label { display: block; margin: 8px 0 2px; font-weight: 600; }
-  input[type=text], textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 5px 7px; }
+  label.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
+  input[type=text], input[type=number], input[type=password], textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: 5px 7px; }
   textarea { min-height: 76px; resize: vertical; }
   .row { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
+  .row.wrap { flex-wrap: wrap; }
   button { font: inherit; padding: 5px 10px; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .5; }
   .muted { opacity: .75; font-size: 12px; }
   .error { color: #c0392b; white-space: pre-wrap; }
   .ok { color: #258a4a; white-space: pre-wrap; }
+  .warn { color: #9a6700; white-space: pre-wrap; }
   #steps { gap: 14px; flex-wrap: wrap; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   #output { margin-top: 12px; white-space: pre-wrap; }
   #merge { flex: 1; }
+  details { border: 1px solid rgba(128,128,128,.35); border-radius: 6px; padding: 8px 10px; margin: 12px 0; }
+  details > summary { cursor: pointer; font-weight: 600; }
+  .issue { margin: 4px 0; }
+  .issue .sev { font-weight: 700; margin-right: 6px; }
+  .issue.error .sev { color: #c0392b; }
+  .issue.warning .sev { color: #9a6700; }
+  .issue code { opacity: .7; margin-left: 4px; }
+  #validation { margin-top: 8px; white-space: normal; }
+  #composeWarnings { margin-top: 6px; white-space: pre-wrap; }
+  #configInfo { margin-top: 4px; white-space: normal; }
+  #configInfo .warn { font-size: 12px; }
 </style>
 </head>
 <body>
-<h1>Commit Helper <span class="muted">v0.2.3</span></h1>
+<h1>Commit Helper <span class="muted">v0.3.1</span></h1>
 <div class="muted" id="workspace">Loading workspace…</div>
 
 <label for="message">Commit message</label>
 <textarea id="message" placeholder="Write or generate the commit message"></textarea>
+<div class="row wrap">
+  <button id="generate">Generate message</button>
+  <button id="cancel" disabled>Cancel</button>
+  <button id="autofix" disabled>Auto-fix</button>
+</div>
+<div id="configInfo" class="muted"></div>
+<div id="validation" class="muted">Type a commit message to validate.</div>
+
+<details id="composeCard">
+<summary>Compose commit message</summary>
+<div class="muted">Build a Conventional Commit from fields. This only fills the message box; it never commits.</div>
+<label for="composeType">Type</label>
+<input id="composeType" type="text" list="composeTypeList" placeholder="feat">
+<datalist id="composeTypeList"></datalist>
+<label for="composeScope">Scope</label>
+<input id="composeScope" type="text" list="composeScopeList" placeholder="optional">
+<datalist id="composeScopeList"></datalist>
+<div class="muted" id="composeScopeHint"></div>
+<label for="composeSubject">Subject</label>
+<input id="composeSubject" type="text" placeholder="describe the change">
+<label for="composeBody">Body (optional)</label>
+<textarea id="composeBody"></textarea>
+<div class="row"><label class="inline"><input type="checkbox" id="composeBreaking"> Breaking change</label></div>
+<label for="composeBreakingDescription">Breaking change description</label>
+<input id="composeBreakingDescription" type="text" placeholder="what breaks and how to migrate">
+<label for="composeIssue">Issue (optional)</label>
+<input id="composeIssue" type="text" placeholder="PROJ-123 or #123">
+<div id="composeWarnings"></div>
+<div class="row"><button id="useComposed">Use composed message</button></div>
+</details>
+
+<details id="settingsCard">
+<summary>Model &amp; validation settings</summary>
+<div class="muted" id="settingsSummary"></div>
+<label for="providerSelect">Provider</label>
+<select id="providerSelect">
+  <option value="openai-compatible">OpenAI-compatible</option>
+  <option value="anthropic">Anthropic</option>
+  <option value="gemini">Gemini</option>
+  <option value="ollama">Ollama (local)</option>
+  <option value="lm-studio">LM Studio (local)</option>
+</select>
+<label for="baseUrlInput">Base URL</label>
+<input id="baseUrlInput" type="text" autocomplete="off">
+<div class="row wrap">
+  <button id="saveProvider">Save provider &amp; URL</button>
+  <button id="presetOllama">Ollama preset</button>
+  <button id="presetLmStudio">LM Studio preset</button>
+</div>
+<div class="muted">Local presets: Ollama http://127.0.0.1:11434/v1 · LM Studio http://127.0.0.1:1234/v1. No API key is needed. Only HTTPS or loopback HTTP URLs are allowed.</div>
+<label for="modelInput">Model (editable)</label>
+<input id="modelInput" type="text" placeholder="model name">
+<div class="row wrap">
+  <button id="saveModel">Save model</button>
+  <button id="listModels">Test connection / load models</button>
+</div>
+<div class="row">
+  <select id="modelSelect"><option value="">(load models first)</option></select>
+  <button id="useModel">Use selected model</button>
+</div>
+<label for="customPromptSuffix">Custom commit prompt suffix</label>
+<textarea id="customPromptSuffix" placeholder="Extra instructions appended to the commit message prompt"></textarea>
+<button id="saveSuffix">Save prompt suffix</button>
+<div class="row"><label class="inline"><input type="checkbox" id="blockOnErrors"> Block write when errors</label></div>
+<label for="diffBudget">Diff character budget (fair per file)</label>
+<input id="diffBudget" type="number" min="1000" max="200000" step="500">
+<button id="saveBudget">Save diff budget</button>
+<label for="commitTypesInput">Commit types (comma separated; built-in validator and Compose)</label>
+<input id="commitTypesInput" type="text">
+<button id="saveCommitTypes">Save commit types</button>
+<div id="settingsStatus" class="muted"></div>
+</details>
+
 <label for="apiKey">API key (stored via Orca secrets)</label>
-<div class="row"><input id="apiKey" type="password" autocomplete="off" placeholder="Only needed the first time"><button id="saveKey">Save key</button></div>
+<div class="row"><input id="apiKey" type="password" autocomplete="off" placeholder="Only needed for cloud providers"><button id="saveKey">Save key</button></div>
 
 <fieldset class="row" id="steps">
   <label><input type="checkbox" id="commit" checked> commit</label>
@@ -54,20 +142,270 @@
 const $ = (id) => document.getElementById(id);
 const orca = window.orca;
 const req = orca && orca.plugin && orca.plugin.request ? orca.plugin.request.bind(orca.plugin) : null;
-async function call(name, input) {
+async function call(name, input, timeoutMs) {
   if (!req) throw new Error('Orca plugin request API is unavailable.');
-  return await req(name, input || {}, { timeoutMs: 120000 });
+  return await req(name, input || {}, { timeoutMs: timeoutMs || 120000 });
 }
 function showMessage(text, cls) { const out=$('output'); out.className=cls||'muted'; out.textContent=text; }
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function make(tag, cls, text) { const node=document.createElement(tag); if (cls) node.className=cls; if (text !== undefined) node.textContent=text; return node; }
+
+const state = { validation: null, generating: null, validationSeq: 0, composeContext: null, settings: {} };
+const LOCAL_URL = { ollama: 'http://127.0.0.1:11434/v1', 'lm-studio': 'http://127.0.0.1:1234/v1' };
+function isLocalProviderName(p) { return p === 'ollama' || p === 'lm-studio'; }
+
+function fillDatalist(id, items) {
+  const dl=$(id); clear(dl);
+  for (const v of (items || [])) { const o=document.createElement('option'); o.value=String(v); dl.appendChild(o); }
+}
+function renderConfigInfo(config) {
+  if (!config) return;
+  const box=$('configInfo'); clear(box);
+  if (config.source === 'commitlint') box.appendChild(make('div', '', 'Validation config: ' + (config.path || 'commitlint config')));
+  else box.appendChild(make('div', '', 'Validation config: built-in defaults (commit types from plugin settings)'));
+  for (const w of (config.warnings || [])) box.appendChild(make('div', 'warn', 'Warning: ' + w));
+}
+function renderValidation(payload) {
+  const box=$('validation'); clear(box);
+  if (!payload) { box.className='muted'; box.textContent='Type a commit message to validate.'; state.validation=null; $('autofix').disabled=true; return; }
+  const v = payload.validation || payload;
+  state.validation = v;
+  renderConfigInfo(payload.config);
+  if (!v || !v.issues) return;
+  const summary = v.issues.length === 0 ? 'Commit message passes validation.' : (v.errorCount + ' error(s), ' + v.warningCount + ' warning(s)');
+  box.className = v.errorCount > 0 ? 'error' : (v.warningCount > 0 ? 'warn' : 'ok');
+  box.appendChild(make('div', '', summary));
+  for (const i of v.issues) {
+    const row = make('div', 'issue ' + (i.severity || 'warning'));
+    row.appendChild(make('span', 'sev', i.severity === 'error' ? 'ERROR' : 'WARN'));
+    row.appendChild(make('span', '', i.message || i.rule));
+    row.appendChild(make('code', '', i.rule || ''));
+    box.appendChild(row);
+  }
+  if (payload.blockOnErrors && v.errorCount > 0) box.appendChild(make('div', 'error', 'Block write when errors is on: writing is blocked until these errors are fixed.'));
+  $('autofix').disabled = !(v.issues && v.issues.length);
+}
+async function runValidation() {
+  const message=$('message').value;
+  const seq=++state.validationSeq;
+  if (!message.trim()) { renderValidation(null); return null; }
+  try {
+    const r=await call('validate',{message});
+    if (seq !== state.validationSeq) return null;
+    renderValidation(r);
+    return r;
+  } catch(e) {
+    if (seq === state.validationSeq) showMessage(String(e.message||e),'error');
+    return null;
+  }
+}
+function applyCandidate(payload) {
+  if (payload.blockOnErrors && payload.validation && payload.validation.errorCount > 0) {
+    renderValidation(payload);
+    return false;
+  }
+  $('message').value = payload.message;
+  renderValidation(payload);
+  return true;
+}
+let validationTimer = null;
+$('message').addEventListener('input', () => {
+  clearTimeout(validationTimer);
+  validationTimer = setTimeout(runValidation, 350);
+});
+
+$('generate').addEventListener('click', async () => {
+  if (state.generating) return;
+  const cancelKey = 'g' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  state.generating = cancelKey;
+  $('cancel').disabled = false;
+  $('generate').disabled = true;
+  showMessage('Generating commit message from the current diff…');
+  try {
+    const r = await call('generateMessage', { cancelKey: cancelKey });
+    if (state.generating !== cancelKey) return;
+    if (!applyCandidate(r)) {
+      showMessage('Generated message has commitlint errors and was not applied because "Block write when errors" is on.', 'error');
+    } else {
+      showMessage('Commit message generated. Review and edit before committing.', 'ok');
+    }
+  } catch (e) {
+    if ((e && e.code) === 'cancelled' || /cancel/i.test(String(e && e.message || ''))) showMessage('Generation cancelled.', 'muted');
+    else showMessage(String(e.message||e), 'error');
+  } finally {
+    if (state.generating === cancelKey) {
+      state.generating = null;
+      $('cancel').disabled = true;
+      $('generate').disabled = false;
+    }
+  }
+});
+$('cancel').addEventListener('click', async () => {
+  if (!state.generating) return;
+  showMessage('Cancelling generation…');
+  try { await call('cancelGenerate', { cancelKey: state.generating }, 15000); }
+  catch (e) { showMessage(String(e.message||e), 'error'); }
+});
+$('autofix').addEventListener('click', async () => {
+  const message = $('message').value;
+  if (!state.validation || !state.validation.issues || !state.validation.issues.length) return;
+  try {
+    const r = await call('fixMessage', { message: message, issues: state.validation.issues });
+    if (r.message === message) { showMessage('Nothing mechanical to fix.', 'muted'); return; }
+    $('message').value = r.message;
+    showMessage('Applied mechanical fixes: ' + (r.applied || []).join(', '), 'ok');
+    await runValidation();
+  } catch (e) { showMessage(String(e.message||e), 'error'); }
+});
+
+async function loadComposeContext() {
+  try {
+    const ctx = await call('composeContext');
+    state.composeContext = ctx;
+    fillDatalist('composeTypeList', ctx.types || []);
+    fillDatalist('composeScopeList', ctx.scopes || []);
+    $('composeScopeHint').textContent = ctx.scopeRestricted
+      ? 'Scope is restricted to commitlint scope-enum: ' + (ctx.scopes || []).join(', ')
+      : ((ctx.scopes || []).length ? 'Suggested scopes: ' + (ctx.scopes || []).join(', ') : 'No scope suggestions found.');
+    const issue = $('composeIssue');
+    if (!issue.value && ctx.issue) issue.value = ctx.issue;
+    if (!$('composeType').value && (ctx.types || []).length) $('composeType').value = ctx.types[0];
+    renderConfigInfo(ctx.config);
+  } catch (e) { showMessage(String(e.message||e), 'error'); }
+}
+function renderComposeWarnings(warnings) {
+  const box = $('composeWarnings'); clear(box);
+  for (const w of (warnings || [])) box.appendChild(make('div','warn', w));
+}
+$('useComposed').addEventListener('click', async () => {
+  const fields = {
+    type: $('composeType').value, scope: $('composeScope').value, subject: $('composeSubject').value,
+    body: $('composeBody').value, breaking: $('composeBreaking').checked,
+    breakingDescription: $('composeBreakingDescription').value, issue: $('composeIssue').value
+  };
+  try {
+    if (state.composeContext && state.composeContext.scopeRestricted && fields.scope
+        && !(state.composeContext.scopes || []).includes(fields.scope)) {
+      renderComposeWarnings(['Scope must be one of: ' + (state.composeContext.scopes || []).join(', ')]);
+      showMessage('Scope must be one of the commitlint scope-enum values.', 'error');
+      return;
+    }
+    const r = await call('composeMessage', fields);
+    renderComposeWarnings(r.warnings || []);
+    if ((r.warnings || []).some((w) => /required/i.test(w))) {
+      showMessage('Fill in the required Compose fields first.', 'error');
+      return;
+    }
+    if (applyCandidate(r)) showMessage('Composed message placed in the commit message box. Review it before committing.', 'ok');
+    else showMessage('Composed message has errors and was not applied because "Block write when errors" is on.', 'error');
+  } catch (e) { showMessage(String(e.message||e), 'error'); }
+});
+
+async function loadSettingsUI() {
+  if (!orca || !orca.settings || typeof orca.settings.get !== 'function') return;
+  try {
+    const s = await orca.settings.get();
+    state.settings = s || {};
+    $('providerSelect').value = s.provider || 'openai-compatible';
+    $('baseUrlInput').value = s.baseUrl || '';
+    $('modelInput').value = s.model || '';
+    $('customPromptSuffix').value = s.customPromptSuffix || '';
+    $('blockOnErrors').checked = !!s.blockOnErrors;
+    $('diffBudget').value = s.diffBudget == null ? 12000 : s.diffBudget;
+    $('commitTypesInput').value = Array.isArray(s.commitTypes) ? s.commitTypes.join(', ') : (s.commitTypes || '');
+    $('settingsSummary').textContent = 'Provider: ' + (s.provider || 'openai-compatible') + ' | Model: ' + (s.model || '(not set)') + ' | Base URL: ' + (s.baseUrl || '');
+  } catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+}
+async function setSetting(key, value) {
+  if (!orca || !orca.settings) throw new Error('Orca settings API is unavailable.');
+  await orca.settings.set(key, value);
+}
+$('saveProvider').addEventListener('click', async () => {
+  try {
+    const provider = $('providerSelect').value;
+    let url = $('baseUrlInput').value.trim();
+    if (isLocalProviderName(provider) && (!url || url === 'https://api.openai.com/v1')) url = LOCAL_URL[provider];
+    await setSetting('provider', provider);
+    await setSetting('baseUrl', url);
+    $('baseUrlInput').value = url;
+    $('settingsStatus').textContent = 'Saved provider and base URL.';
+    await loadSettingsUI();
+    await loadComposeContext();
+    await runValidation();
+  } catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+async function applyLocalPreset(preset) {
+  try {
+    await call('useLocalPreset', { preset: preset });
+    $('settingsStatus').textContent = 'Using ' + preset + ' at ' + LOCAL_URL[preset] + '. Now load models.';
+    await loadSettingsUI();
+  } catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+}
+$('presetOllama').addEventListener('click', () => applyLocalPreset('ollama'));
+$('presetLmStudio').addEventListener('click', () => applyLocalPreset('lm-studio'));
+$('saveModel').addEventListener('click', async () => {
+  try { await setSetting('model', $('modelInput').value.trim()); $('settingsStatus').textContent = 'Model saved.'; await loadSettingsUI(); }
+  catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+$('listModels').addEventListener('click', async () => {
+  $('settingsStatus').textContent = 'Testing connection and loading models…';
+  try {
+    const r = await call('listModels', undefined, 30000);
+    const sel = $('modelSelect'); clear(sel);
+    const head = document.createElement('option'); head.value = ''; head.textContent = '(' + (r.models || []).length + ' models)'; sel.appendChild(head);
+    for (const m of (r.models || [])) { const o=document.createElement('option'); o.value=m; o.textContent=m; sel.appendChild(o); }
+    if (r.model && (r.models || []).includes(r.model)) sel.value = r.model;
+    $('settingsStatus').textContent = (r.models || []).length
+      ? ('Connected to ' + r.provider + ' at ' + r.baseUrl + ' — ' + r.models.length + ' model(s).')
+      : ('Connected to ' + r.provider + ' at ' + r.baseUrl + ' — the server returned no models.');
+  } catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+$('useModel').addEventListener('click', async () => {
+  const v = $('modelSelect').value;
+  if (!v) { $('settingsStatus').textContent = 'Choose a model from the list first.'; return; }
+  try { $('modelInput').value = v; await setSetting('model', v); $('settingsStatus').textContent = 'Model saved: ' + v; await loadSettingsUI(); }
+  catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+$('saveSuffix').addEventListener('click', async () => {
+  try { await setSetting('customPromptSuffix', $('customPromptSuffix').value); $('settingsStatus').textContent = 'Custom commit prompt suffix saved.'; await loadSettingsUI(); }
+  catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+$('blockOnErrors').addEventListener('change', async () => {
+  try { await setSetting('blockOnErrors', $('blockOnErrors').checked); $('settingsStatus').textContent = 'Block write when errors: ' + ($('blockOnErrors').checked ? 'on' : 'off'); await loadSettingsUI(); await runValidation(); }
+  catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+$('saveBudget').addEventListener('click', async () => {
+  try {
+    let n = parseInt($('diffBudget').value, 10);
+    if (!Number.isFinite(n) || n < 1000) n = 12000;
+    if (n > 200000) n = 200000;
+    await setSetting('diffBudget', n);
+    $('settingsStatus').textContent = 'Diff character budget saved: ' + n;
+    await loadSettingsUI();
+  } catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+$('saveCommitTypes').addEventListener('click', async () => {
+  try {
+    await setSetting('commitTypes', $('commitTypesInput').value);
+    $('settingsStatus').textContent = 'Commit types saved.';
+    await loadSettingsUI();
+    await loadComposeContext();
+    await runValidation();
+  } catch (e) { $('settingsStatus').textContent = String(e.message||e); }
+});
+
 async function loadContext() {
   try {
     const ctx=await call('context');
     $('workspace').textContent='Workspace: '+(ctx.path||'')+'  |  branch: '+(ctx.branch||'');
     $('branch').value=ctx.branch&&ctx.branch!=='HEAD'?'':ctx.branch||'';
-    const merge=$('merge'); merge.innerHTML='<option value="">(do not merge)</option>';
+    const merge=$('merge'); clear(merge);
+    const none=document.createElement('option'); none.value=''; none.textContent='(do not merge)'; merge.appendChild(none);
     for (const b of (ctx.branches||[])) { const o=document.createElement('option'); o.value=b; o.textContent=b; merge.appendChild(o); }
-    $('apiKey').placeholder = ctx.hasKey ? 'API key saved in Orca secrets' : 'Only needed the first time';
+    $('apiKey').placeholder = ctx.hasKey ? 'API key saved in Orca secrets' : 'Only needed for cloud providers';
   } catch (e) { showMessage(String(e.message||e),'error'); }
+  await loadSettingsUI();
+  await loadComposeContext();
 }
 $('saveKey').addEventListener('click', async () => {
   try { await call('saveKey',{key:$('apiKey').value}); $('apiKey').value=''; showMessage('API key saved.','ok'); }
@@ -92,7 +430,12 @@ $('execute').addEventListener('click', async () => {
     showMessage('Completed: '+(r.completed||[]).join(' -> '),'ok');
   } catch (e) { showMessage(String(e.message||e),'error'); }
 });
+
+if (orca && orca.settings && typeof orca.settings.onDidChange === 'function') {
+  orca.settings.onDidChange(() => { loadSettingsUI().then(() => { loadComposeContext(); runValidation(); }); });
+}
 loadContext();
+runValidation();
 </script>
 </body>
 </html>
