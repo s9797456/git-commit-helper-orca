@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "git-commit-helper",
   "name": "Commit Helper",
-  "version": "0.2.3",
+  "version": "0.3.1",
   "description": "LLM-assisted commit message, branch, and annotated tag flow for Orca workspaces.",
   "engines": {
     "orca": ">=1.4.247"
@@ -28,20 +28,26 @@
         "enum": [
           "openai-compatible",
           "anthropic",
-          "gemini"
+          "gemini",
+          "ollama",
+          "lm-studio"
         ],
         "enumLabels": [
           "OpenAI-compatible",
           "Anthropic",
-          "Gemini"
+          "Gemini",
+          "Ollama (local)",
+          "LM Studio (local)"
         ],
-        "default": "openai-compatible"
+        "default": "openai-compatible",
+        "description": "Cloud providers need an API key. Ollama and LM Studio reuse the OpenAI-compatible client and need no key."
       },
       {
         "key": "baseUrl",
         "title": "Base URL",
         "type": "string",
-        "default": "https://api.openai.com/v1"
+        "default": "https://api.openai.com/v1",
+        "description": "HTTPS, or loopback HTTP (localhost, 127.0.0.1, ::1). Local presets fill this in."
       },
       {
         "key": "model",
@@ -71,6 +77,38 @@
         "description": "Read only git staged changes for generation.",
         "type": "boolean",
         "default": false
+      },
+      {
+        "key": "commitTypes",
+        "title": "Commit types",
+        "description": "Comma separated types used by the built-in validator (when no commitlint config exists) and by Compose.",
+        "type": "string",
+        "default": "feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert"
+      },
+      {
+        "key": "blockOnErrors",
+        "title": "Block write when errors",
+        "description": "Block applying/generated messages and commits when commitlint rules at level 2 report errors. Warnings never block.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "customPromptSuffix",
+        "title": "Custom commit prompt suffix",
+        "description": "Appended to the end of the commit message prompt.",
+        "type": "string",
+        "multiline": true,
+        "default": "",
+        "placeholder": "Extra instructions for the commit message model"
+      },
+      {
+        "key": "diffBudget",
+        "title": "Diff character budget",
+        "description": "Maximum diff characters sent to the model, split fairly across files.",
+        "type": "integer",
+        "default": 12000,
+        "minimum": 1000,
+        "maximum": 200000
       }
     ]
   },
